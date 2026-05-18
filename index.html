@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem CBT Sekolah Interaktif</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .view-section { display: none; }
+        .view-section.active { display: block; animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body class="text-slate-800 h-screen flex flex-col">
+
+    <nav class="bg-indigo-600 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-graduation-cap text-2xl"></i>
+                    <span class="font-bold text-xl tracking-tight">CBT-Pro</span>
+                </div>
+                <div id="nav-user-info" class="hidden items-center gap-4">
+                    <div class="text-sm text-right">
+                        <div id="nav-name" class="font-bold"></div>
+                        <div id="nav-role" class="text-indigo-200 text-xs uppercase tracking-wide"></div>
+                    </div>
+                    <button onclick="app.logout()" class="bg-indigo-500 hover:bg-indigo-700 p-2 rounded-full transition">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Peringatan Loading Global -->
+    <div id="loader" class="hidden fixed inset-0 bg-white/80 z-[100] flex flex-col justify-center items-center backdrop-blur-sm">
+        <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-indigo-600"></div>
+        <p class="mt-4 font-medium text-indigo-800 animate-pulse">Memproses Data...</p>
+    </div>
+
+    <main class="flex-grow flex items-center justify-center p-4">
+        <section id="view-login" class="view-section active w-full max-w-md">
+            <div class="glass-panel shadow-2xl rounded-2xl p-8 border border-white">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold text-gray-800">Selamat Datang</h2>
+                    <p class="text-gray-500 mt-2">Silakan login untuk mengakses sistem ujian</p>
+                </div>
+                <form id="form-login" onsubmit="app.login(event)">
+                    <div class="mb-5">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Username</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-user absolute left-3 top-3 text-gray-400"></i>
+                            <input type="text" id="login-username" required class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
+                        </div>
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-lock absolute left-3 top-3 text-gray-400"></i>
+                            <input type="password" id="login-password" required class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg shadow transition duration-200">
+                        Masuk Sistem
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <section id="view-admin" class="view-section w-full max-w-6xl">
+            <div class="mb-6 flex justify-between items-end">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800">Dashboard Administrator</h1>
+                    <p class="text-gray-600">Manajemen Data Guru dan Siswa</p>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Form Tambah User -->
+                <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100">
+                    <h3 class="font-bold text-lg mb-4 border-b pb-2"><i class="fa-solid fa-user-plus mr-2 text-indigo-500"></i>Tambah Pengguna Baru</h3>
+                    <form id="form-add-user" onsubmit="app.admin.addUser(event)">
+                        <div class="mb-3">
+                            <label class="block text-sm mb-1">Nama Lengkap</label>
+                            <input type="text" id="add-name" required class="w-full p-2 border rounded focus:ring-indigo-500 outline-none">
+                        </div>
+                        <div class="mb-3">
+                            <label class="block text-sm mb-1">Username</label>
+                            <input type="text" id="add-username" required class="w-full p-2 border rounded focus:ring-indigo-500 outline-none">
+                        </div>
+                        <div class="mb-3">
+                            <label class="block text-sm mb-1">Password</label>
+                            <input type="text" id="add-password" required class="w-full p-2 border rounded focus:ring-indigo-500 outline-none">
+                        </div>
+                        <div class="mb-5">
+                            <label class="block text-sm mb-1">Peran (Role)</label>
+                            <select id="add-role" class="w-full p-2 border rounded outline-none bg-white">
+                                <option value="siswa">Siswa</option>
+                                <option value="guru">Guru</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white p-2 rounded shadow font-medium">Simpan Pengguna</button>
+                    </form>
+                </div>
+
+                <!-- Tabel User -->
+                <div class="md:col-span-2 bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden flex flex-col">
+                    <div class="p-4 bg-slate-50 border-b flex justify-between items-center">
+                        <h3 class="font-bold text-lg"><i class="fa-solid fa-users mr-2 text-indigo-500"></i>Daftar Pengguna</h3>
+                        <button onclick="app.admin.loadUsers()" class="text-indigo-600 hover:text-indigo-800 text-sm"><i class="fa-solid fa-rotate mr-1"></i>Refresh</button>
+                    </div>
+                    <div class="p-4 overflow-auto flex-grow h-96">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-100 text-gray-700 text-sm">
+                                    <th class="p-3 rounded-tl-lg">Nama</th>
+                                    <th class="p-3">Username</th>
+                                    <th class="p-3">Role</th>
+                                    <th class="p-3 text-center rounded-tr-lg">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-users" class="text-sm">
+                                <!-- Data User akan dimuat disini -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-guru" class="view-section w-full max-w-6xl">
+            <div class="flex border-b border-gray-300 mb-6 bg-white rounded-t-xl overflow-hidden shadow-sm">
+                <button onclick="app.guru.switchTab('soal')" id="tab-btn-soal" class="flex-1 py-4 text-center font-bold text-indigo-600 border-b-4 border-indigo-600 bg-indigo-50/50 transition">Bank Soal</button>
+                <button onclick="app.guru.switchTab('nilai')" id="tab-btn-nilai" class="flex-1 py-4 text-center font-bold text-gray-500 hover:bg-gray-50 transition">Rekap Nilai Siswa</button>
+            </div>
+
+            <!-- Tab Soal -->
+            <div id="guru-tab-soal" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Form Input Soal -->
+                <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100 h-fit">
+                    <h3 class="font-bold text-lg mb-4 border-b pb-2"><i class="fa-solid fa-pen-to-square mr-2 text-indigo-500"></i>Buat Soal Baru</h3>
+                    <form id="form-add-question" onsubmit="app.guru.addQuestion(event)">
+                        <div class="mb-3">
+                            <label class="block text-sm font-medium mb-1">Tipe Soal</label>
+                            <select id="q-type" class="w-full p-2 border rounded bg-slate-50 outline-none focus:border-indigo-500" onchange="app.guru.renderQuestionForm()">
+                                <option value="PG">Pilihan Ganda</option>
+                                <option value="PGK">Pilihan Ganda Kompleks (Checkbox)</option>
+                                <option value="ISIAN">Isian Singkat</option>
+                                <option value="MATCHING">Menjodohkan</option>
+                                <option value="ESSAY">Esai (Uraian)</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="block text-sm font-medium mb-1">Teks Pertanyaan</label>
+                            <textarea id="q-text" required rows="3" class="w-full p-2 border rounded outline-none focus:border-indigo-500" placeholder="Ketik soal disini..."></textarea>
+                        </div>
+                        
+                        <!-- Area Dinamis untuk Pilihan & Kunci Jawaban -->
+                        <div id="q-dynamic-area" class="bg-slate-50 p-3 rounded border mb-4">
+                            <!-- Dirender via JS berdasarkan tipe soal -->
+                        </div>
+
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white p-2 rounded shadow font-medium">Simpan Soal ke Database</button>
+                    </form>
+                </div>
+
+                <!-- Tabel Daftar Soal -->
+                <div class="md:col-span-2 bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden">
+                     <div class="p-4 bg-slate-50 border-b flex justify-between items-center">
+                        <h3 class="font-bold text-lg"><i class="fa-solid fa-database mr-2 text-indigo-500"></i>Daftar Bank Soal</h3>
+                        <button onclick="app.guru.loadQuestions()" class="text-indigo-600 hover:text-indigo-800 text-sm"><i class="fa-solid fa-rotate mr-1"></i>Refresh</button>
+                    </div>
+                    <div class="p-4 overflow-auto h-[32rem]">
+                        <div id="list-questions" class="space-y-4">
+                            <!-- Soal dimuat disini -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Nilai -->
+            <div id="guru-tab-nilai" class="hidden bg-white rounded-xl shadow-md p-6 border border-gray-100">
+                <div class="flex justify-between items-center border-b pb-4 mb-4">
+                    <h3 class="font-bold text-xl"><i class="fa-solid fa-chart-simple mr-2 text-indigo-500"></i>Rekap Hasil Ujian</h3>
+                    <button onclick="app.guru.loadResults()" class="bg-indigo-100 text-indigo-700 px-3 py-1 rounded hover:bg-indigo-200 text-sm font-medium"><i class="fa-solid fa-rotate mr-1"></i>Perbarui Data</button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[600px]">
+                        <thead>
+                            <tr class="bg-gray-100 text-gray-700 text-sm">
+                                <th class="p-3">Waktu Pengerjaan</th>
+                                <th class="p-3">Nama Siswa</th>
+                                <th class="p-3">Username</th>
+                                <th class="p-3 text-center">Skor (Nilai)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-results" class="text-sm divide-y">
+                            <!-- Nilai dimuat disini -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-siswa" class="view-section w-full max-w-5xl h-full flex flex-col pt-4 pb-8">
+            <!-- Layar Konfirmasi Awal -->
+            <div id="siswa-intro" class="bg-white rounded-xl shadow-lg p-8 text-center max-w-2xl mx-auto mt-10">
+                <i class="fa-solid fa-laptop-code text-5xl text-indigo-600 mb-4"></i>
+                <h2 class="text-2xl font-bold mb-2">Ujian Berbasis Komputer</h2>
+                <p class="text-gray-600 mb-6">Patuhi tata tertib. Waktu akan berjalan saat Anda menekan tombol mulai. Jawaban akan tersimpan otomatis.</p>
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-8 text-left text-sm text-blue-800">
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>Pastikan koneksi internet stabil.</li>
+                        <li>Jangan menutup jendela browser (Refresh).</li>
+                        <li>Soal terdiri dari berbagai macam tipe (PG, Checkbox, Isian, dll).</li>
+                        <li>Waktu ujian: <b>60 Menit</b>.</li>
+                    </ul>
+                </div>
+                <button onclick="app.siswa.startExam()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-full shadow-lg text-lg transform hover:scale-105 transition">
+                    MULAI UJIAN SEKARANG
+                </button>
+            </div>
+
+            <!-- Layar Ujian Utama -->
+            <div id="siswa-exam" class="hidden flex-grow flex flex-col md:flex-row gap-6">
+                <!-- Kiri: Area Soal -->
+                <div class="flex-grow bg-white rounded-xl shadow-md border border-gray-100 flex flex-col">
+                    <!-- Header Ujian -->
+                    <div class="p-4 border-b flex justify-between items-center bg-slate-50 rounded-t-xl">
+                        <span class="font-bold text-gray-700">Soal No. <span id="exam-q-number" class="text-xl text-indigo-600 bg-white px-2 py-1 rounded shadow-sm border border-gray-200">1</span></span>
+                        <div class="flex items-center gap-2 bg-red-100 text-red-700 px-4 py-2 rounded-full font-mono font-bold border border-red-200">
+                            <i class="fa-regular fa-clock"></i>
+                            <span id="exam-timer">60:00</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Konten Soal -->
+                    <div class="p-6 flex-grow overflow-auto relative text-lg">
+                        <div id="exam-question-text" class="mb-6 font-medium text-gray-800 leading-relaxed">Loading question...</div>
+                        <div id="exam-answer-area" class="space-y-3">
+                            <!-- Pilihan Jawaban dirender disini -->
+                        </div>
+                    </div>
+
+                    <!-- Navigasi Bawah -->
+                    <div class="p-4 border-t bg-slate-50 rounded-b-xl flex justify-between items-center">
+                        <button onclick="app.siswa.prevQuestion()" class="px-5 py-2 rounded bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium transition"><i class="fa-solid fa-arrow-left mr-2"></i>Sebelumnya</button>
+                        <button onclick="app.siswa.nextQuestion()" class="px-5 py-2 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-medium transition shadow-md">Selanjutnya<i class="fa-solid fa-arrow-right ml-2"></i></button>
+                    </div>
+                </div>
+
+                <!-- Kanan: Navigasi Nomor Soal -->
+                <div class="w-full md:w-72 bg-white rounded-xl shadow-md border border-gray-100 p-4 h-fit sticky top-20">
+                    <h4 class="font-bold mb-3 border-b pb-2 text-center text-gray-700">Navigasi Soal</h4>
+                    <div id="exam-nav-grid" class="grid grid-cols-5 gap-2 mb-6">
+                        <!-- Kotak nomor soal -->
+                    </div>
+                    <button onclick="app.siswa.confirmSubmit()" class="w-full py-3 bg-green-500 hover:bg-green-600 text-white font-bold rounded-lg shadow-md transition flex justify-center items-center gap-2">
+                        <i class="fa-solid fa-check-double"></i> Selesai Ujian
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        /**
+         * PENTING: Ganti API_URL di bawah ini dengan URL Web App dari Google Apps Script Anda!
+         */
+        const API_URL = "https://script.google.com/macros/s/AKfycbymYAvWk1LkqL-tsptbYbmrvEi2GTjD_1s6ncYwqEAd9w3KyKCdI0Wivr5wNP-ojyjKpQ/exec"; // CONTOH - GANTI INI
+        
+        // Objek Utama Aplikasi
+        const app = {
+            user: null,
+            
+            // Helper: Menampilkan indikator loading
+            setLoading(isLoading) {
+                document.getElementById('loader').classList.toggle('hidden', !isLoading);
+            },
+
+            // Helper: Menjalankan Request Fetch ke GAS
+            async api(action, payload = {}) {
+                try {
+                    const response = await fetch(API_URL, {
+                        method: 'POST',
+                        // GAS Menerima text/plain untuk menghindari preflight CORS error di sisi client
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({ action: action, payload: payload })
+                    });
+                    const result = await response.json();
+                    if(!result.success) throw new Error(result.message);
+                    return result;
+                } catch (error) {
+                    alert("Error Sistem: " + error.message);
+                    return { success: false, data: null };
+                }
+            },
+
+            // Manajemen View (Halaman)
+            switchView(viewId) {
+                document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+                document.getElementById(viewId).classList.add('active');
+            },
+
+            async login(e) {
+                e.preventDefault();
+                app.setLoading(true);
+                const u = document.getElementById('login-username').value;
+                const p = document.getElementById('login-password').value;
+                
+                const res = await app.api("login", { username: u, password: p });
+                app.setLoading(false);
+                
+                if (res.success) {
+                    app.user = res.user;
+                    localStorage.setItem('cbt_user', JSON.stringify(app.user));
+                    app.initDashboard();
+                }
+            },
+
+            logout() {
+                localStorage.removeItem('cbt_user');
+                app.user = null;
+                document.getElementById('nav-user-info').classList.add('hidden');
+                document.getElementById('form-login').reset();
+                app.switchView('view-login');
+            },
+
+            initSession() {
+                const saved = localStorage.getItem('cbt_user');
+                if (saved) {
+                    app.user = JSON.parse(saved);
+                    app.initDashboard();
+                } else {
+                    app.switchView('view-login');
+                }
+            },
+
+            initDashboard() {
+                document.getElementById('nav-user-info').classList.remove('hidden');
+                document.getElementById('nav-name').innerText = app.user.name;
+                document.getElementById('nav-role').innerText = app.user.role;
+
+                if (app.user.role === 'admin') {
+                    app.switchView('view-admin');
+                    app.admin.loadUsers();
+                } else if (app.user.role === 'guru') {
+                    app.switchView('view-guru');
+                    app.guru.loadQuestions();
+                } else if (app.user.role === 'siswa') {
+                    app.switchView('view-siswa');
+                    app.siswa.resetUI();
+                }
+            },
+
+            admin: {
+                async loadUsers() {
+                    app.setLoading(true);
+                    const res = await app.api("getUsers", { role: null });
+                    app.setLoading(false);
+                    const tbody = document.getElementById('table-users');
+                    tbody.innerHTML = '';
+                    
+                    if(res.success && res.data) {
+                        res.data.forEach(u => {
+                            let roleColor = u.role === 'admin' ? 'bg-red-100 text-red-800' : (u.role === 'guru' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800');
+                            tbody.innerHTML += `
+                                <tr class="border-b hover:bg-slate-50 transition">
+                                    <td class="p-3 font-medium">${u.name}</td>
+                                    <td class="p-3 text-gray-500">${u.username}</td>
+                                    <td class="p-3"><span class="${roleColor} text-xs px-2 py-1 rounded-full uppercase font-bold">${u.role}</span></td>
+                                    <td class="p-3 text-center">
+                                        <button onclick="app.admin.deleteUser('${u.username}')" class="text-red-500 hover:text-red-700 bg-red-50 p-2 rounded-lg" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                            `;
+                        });
+                    }
+                },
+                
+                async addUser(e) {
+                    e.preventDefault();
+                    app.setLoading(true);
+                    const payload = {
+                        name: document.getElementById('add-name').value,
+                        username: document.getElementById('add-username').value,
+                        password: document.getElementById('add-password').value,
+                        role: document.getElementById('add-role').value
+                    };
+                    await app.api("addUser", payload);
+                    document.getElementById('form-add-user').reset();
+                    app.admin.loadUsers();
+                },
+
+                async deleteUser(username) {
+                    if(confirm(`Yakin hapus user ${username}?`)) {
+                        app.setLoading(true);
+                        await app.api("deleteUser", { username: username });
+                        app.admin.loadUsers();
+                    }
+                }
+            },
+
+            guru: {
+                switchTab(tab) {
+                    document.getElementById('guru-tab-soal').classList.add('hidden');
+                    document.getElementById('guru-tab-nilai').classList.add('hidden');
+                    document.getElementById('tab-btn-soal').className = "flex-1 py-4 text-center font-bold text-gray-500 hover:bg-gray-50 transition";
+                    document.getElementById('tab-btn-nilai').className = "flex-1 py-4 text-center font-bold text-gray-500 hover:bg-gray-50 transition";
+                    
+                    document.getElementById(`guru-tab-${tab}`).classList.remove('hidden');
+                    document.getElementById(`tab-btn-${tab}`).className = "flex-1 py-4 text-center font-bold text-indigo-600 border-b-4 border-indigo-600 bg-indigo-50/50 transition";
+                    
+                    if(tab === 'nilai') app.guru.loadResults();
+                },
+
+                // Menyesuaikan form input berdasarkan tipe soal
+                renderQuestionForm() {
+                    const type = document.getElementById('q-type').value;
+                    const area = document.getElementById('q-dynamic-area');
+                    let html = '';
+
+                    if (type === 'PG') {
+                        html = `
+                            <p class="text-sm font-bold text-gray-600 mb-2">Pilihan Jawaban (Beri centang pada jawaban benar)</p>
+                            ${['A','B','C','D','E'].map(x => `
+                            <div class="flex items-center gap-2 mb-2">
+                                <input type="radio" name="pg_correct" value="${x}" class="w-4 h-4 text-indigo-600" ${x==='A'?'checked':''}>
+                                <span class="font-bold w-4">${x}.</span>
+                                <input type="text" id="pg_opt_${x}" placeholder="Teks pilihan ${x}" class="w-full p-1 border rounded text-sm" required>
+                            </div>`).join('')}
+                        `;
+                    } else if (type === 'PGK') {
+                        html = `
+                            <p class="text-sm font-bold text-gray-600 mb-2">Pilihan (Centang lebih dari 1 untuk kunci benar)</p>
+                            ${['1','2','3','4'].map(x => `
+                            <div class="flex items-center gap-2 mb-2">
+                                <input type="checkbox" id="pgk_correct_${x}" value="1" class="w-4 h-4 text-indigo-600">
+                                <input type="text" id="pgk_opt_${x}" placeholder="Teks pilihan" class="w-full p-1 border rounded text-sm" required>
+                            </div>`).join('')}
+                        `;
+                    } else if (type === 'ISIAN') {
+                        html = `
+                            <label class="block text-sm font-bold text-gray-600 mb-1">Kunci Jawaban Tepat</label>
+                            <input type="text" id="isian_correct" placeholder="Contoh: Jakarta" class="w-full p-2 border rounded" required>
+                        `;
+                    } else if (type === 'MATCHING') {
+                        html = `
+                            <p class="text-sm font-bold text-gray-600 mb-2">Pasangan Kunci (Kiri = Kanan)</p>
+                            ${[1,2,3].map(x => `
+                            <div class="flex gap-2 mb-2">
+                                <input type="text" id="match_kiri_${x}" placeholder="Sisi Kiri" class="w-1/2 p-1 border rounded text-sm" required>
+                                <input type="text" id="match_kanan_${x}" placeholder="Sisi Kanan (Pasangan)" class="w-1/2 p-1 border rounded text-sm" required>
+                            </div>`).join('')}
+                        `;
+                    } else if (type === 'ESSAY') {
+                        html = `
+                            <p class="text-sm text-gray-500 italic">Soal essay tidak dinilai otomatis oleh sistem. Cukup simpan soal.</p>
+                            <input type="hidden" id="essay_correct" value="MANUAL">
+                        `;
+                    }
+                    area.innerHTML = html;
+                },
+
+                async addQuestion(e) {
+                    e.preventDefault();
+                    app.setLoading(true);
+                    const type = document.getElementById('q-type').value;
+                    const text = document.getElementById('q-text').value;
+                    let options = null;
+                    let answer = null;
+
+                    // Mengambil nilai berdasarkan tipe
+                    if(type === 'PG') {
+                        options = {
+                            'A': document.getElementById('pg_opt_A').value,
+                            'B': document.getElementById('pg_opt_B').value,
+                            'C': document.getElementById('pg_opt_C').value,
+                            'D': document.getElementById('pg_opt_D').value,
+                            'E': document.getElementById('pg_opt_E').value
+                        };
+                        answer = document.querySelector('input[name="pg_correct"]:checked').value;
+                    } 
+                    else if(type === 'PGK') {
+                        options = []; answer = [];
+                        ['1','2','3','4'].forEach(x => {
+                            let val = document.getElementById(`pgk_opt_${x}`).value;
+                            options.push(val);
+                            if(document.getElementById(`pgk_correct_${x}`).checked) answer.push(val);
+                        });
+                    }
+                    else if(type === 'ISIAN') {
+                        answer = document.getElementById('isian_correct').value;
+                    }
+                    else if(type === 'MATCHING') {
+                        options = { kiri: [], kanan: [] }; answer = {};
+                        [1,2,3].forEach(x => {
+                            let k = document.getElementById(`match_kiri_${x}`).value;
+                            let v = document.getElementById(`match_kanan_${x}`).value;
+                            options.kiri.push(k); options.kanan.push(v);
+                            answer[k] = v; // Kunci relasi
+                        });
+                        // Acak array kanan agar saat tampil tidak terurut
+                        options.kanan = options.kanan.sort(() => Math.random() - 0.5);
+                    }
+                    else if(type === 'ESSAY') {
+                        answer = "MANUAL";
+                    }
+
+                    await app.api("addQuestion", { type, question: text, options, answer });
+                    document.getElementById('form-add-question').reset();
+                    app.guru.renderQuestionForm();
+                    app.guru.loadQuestions();
+                },
+
+                async loadQuestions() {
+                    app.setLoading(true);
+                    const res = await app.api("getQuestions");
+                    app.setLoading(false);
+                    const list = document.getElementById('list-questions');
+                    list.innerHTML = '';
+                    
+                    if(res.success && res.data) {
+                        res.data.forEach((q, index) => {
+                            let badgeColor = q.type === 'PG' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700';
+                            let ansPreview = q.type === 'PG' ? `Kunci: ${JSON.parse(q.answer)}` : 'Kunci Tersembunyi';
+                            
+                            list.innerHTML += `
+                                <div class="p-4 border rounded-lg bg-white relative group hover:border-indigo-300 transition">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <div class="flex gap-2 items-center">
+                                            <span class="font-bold text-gray-500">#${index+1}</span>
+                                            <span class="${badgeColor} text-xs px-2 py-1 rounded font-bold">${q.type}</span>
+                                        </div>
+                                        <button onclick="app.guru.deleteQuestion('${q.id}')" class="text-gray-300 hover:text-red-500 transition"><i class="fa-solid fa-trash"></i></button>
+                                    </div>
+                                    <p class="font-medium text-gray-800 mb-2">${q.question}</p>
+                                    <div class="text-xs text-gray-500 bg-gray-50 p-2 rounded inline-block border border-gray-100">
+                                        <i class="fa-solid fa-key mr-1"></i> ${ansPreview}
+                                    </div>
+                                </div>
+                            `;
+                        });
+                    }
+                },
+
+                async deleteQuestion(id) {
+                    if(confirm("Hapus soal ini dari bank soal?")) {
+                        await app.api("deleteQuestion", { id });
+                        app.guru.loadQuestions();
+                    }
+                },
+
+                async loadResults() {
+                    app.setLoading(true);
+                    const res = await app.api("getResults");
+                    app.setLoading(false);
+                    const tbody = document.getElementById('table-results');
+                    tbody.innerHTML = '';
+                    if(res.success && res.data) {
+                        res.data.sort((a,b) => b.score - a.score).forEach(r => {
+                            let scoreClass = r.score >= 70 ? 'text-green-600' : 'text-red-500';
+                            tbody.innerHTML += `
+                                <tr class="hover:bg-slate-50 transition">
+                                    <td class="p-3 text-xs text-gray-500">${r.timestamp}</td>
+                                    <td class="p-3 font-bold">${r.name}</td>
+                                    <td class="p-3 text-gray-500 text-sm">${r.username}</td>
+                                    <td class="p-3 text-center font-extrabold text-lg ${scoreClass}">${r.score}</td>
+                                </tr>
+                            `;
+                        });
+                    }
+                }
+            },
+
+            siswa: {
+                questions: [],
+                answers: {}, // Format: { question_id: answer_value }
+                currentIndex: 0,
+                timer: null,
+                timeLeft: 3600, // 60 Menit dalam detik
+
+                resetUI() {
+                    document.getElementById('siswa-intro').classList.remove('hidden');
+                    document.getElementById('siswa-exam').classList.add('hidden');
+                    clearInterval(this.timer);
+                },
+
+                async startExam() {
+                    app.setLoading(true);
+                    const res = await app.api("getQuestions");
+                    app.setLoading(false);
+                    
+                    if(res.success && res.data && res.data.length > 0) {
+                        this.questions = res.data;
+                        this.answers = {};
+                        this.currentIndex = 0;
+                        this.timeLeft = 3600; 
+                        
+                        document.getElementById('siswa-intro').classList.add('hidden');
+                        document.getElementById('siswa-exam').classList.remove('hidden');
+                        
+                        this.renderNavGrid();
+                        this.showQuestion();
+                        this.startTimer();
+                    } else {
+                        alert("Ujian belum tersedia. Belum ada soal di database.");
+                    }
+                },
+
+                startTimer() {
+                    const el = document.getElementById('exam-timer');
+                    this.timer = setInterval(() => {
+                        this.timeLeft--;
+                        let m = Math.floor(this.timeLeft / 60).toString().padStart(2, '0');
+                        let s = (this.timeLeft % 60).toString().padStart(2, '0');
+                        el.innerText = `${m}:${s}`;
+                        
+                        if(this.timeLeft <= 300) el.parentElement.classList.replace('bg-red-100', 'bg-red-600'), el.parentElement.classList.replace('text-red-700', 'text-white'), el.parentElement.classList.add('animate-pulse');
+
+                        if(this.timeLeft <= 0) {
+                            clearInterval(this.timer);
+                            alert("Waktu Habis! Jawaban Anda disubmit otomatis.");
+                            this.processSubmit();
+                        }
+                    }, 1000);
+                },
+
+                renderNavGrid() {
+                    const grid = document.getElementById('exam-nav-grid');
+                    grid.innerHTML = '';
+                    this.questions.forEach((q, i) => {
+                        let isAns = this.answers[q.id] !== undefined;
+                        let bg = isAns ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-700';
+                        grid.innerHTML += `
+                            <button id="nav-btn-${i}" onclick="app.siswa.jumpTo(${i})" class="w-10 h-10 ${bg} rounded font-bold hover:opacity-80 transition flex items-center justify-center border border-transparent">
+                                ${i + 1}
+                            </button>
+                        `;
+                    });
+                },
+
+                updateNavGridHighlight() {
+                    // Update current question border
+                    this.questions.forEach((q, i) => {
+                        let btn = document.getElementById(`nav-btn-${i}`);
+                        btn.classList.remove('ring-4', 'ring-indigo-300', 'border-indigo-600');
+                        if (i === this.currentIndex) btn.classList.add('ring-4', 'ring-indigo-300', 'border-indigo-600');
+                    });
+                },
+
+                jumpTo(index) {
+                    this.currentIndex = index;
+                    this.showQuestion();
+                },
+                nextQuestion() {
+                    if(this.currentIndex < this.questions.length - 1) this.jumpTo(this.currentIndex + 1);
+                },
+                prevQuestion() {
+                    if(this.currentIndex > 0) this.jumpTo(this.currentIndex - 1);
+                },
+
+                showQuestion() {
+                    this.updateNavGridHighlight();
+                    document.getElementById('exam-q-number').innerText = this.currentIndex + 1;
+                    
+                    let q = this.questions[this.currentIndex];
+                    document.getElementById('exam-question-text').innerText = q.question;
+                    
+                    let area = document.getElementById('exam-answer-area');
+                    let html = '';
+                    
+                    let savedAns = this.answers[q.id];
+                    let parsedOpts = q.options ? JSON.parse(q.options) : null;
+
+                    if(q.type === 'PG') {
+                        Object.keys(parsedOpts).forEach(key => {
+                            let checked = savedAns === key ? 'checked' : '';
+                            html += `
+                                <label class="flex items-start gap-3 p-4 border rounded-lg hover:bg-indigo-50 cursor-pointer transition ${checked ? 'border-indigo-500 bg-indigo-50/50' : 'border-gray-200'}">
+                                    <input type="radio" name="ans_pg" value="${key}" ${checked} class="mt-1 w-5 h-5 text-indigo-600" onchange="app.siswa.saveTempAns('${q.id}', '${key}')">
+                                    <div><span class="font-bold mr-2 text-indigo-800">${key}.</span> <span class="text-gray-700">${parsedOpts[key]}</span></div>
+                                </label>
+                            `;
+                        });
+                    } 
+                    else if (q.type === 'PGK') {
+                        savedAns = savedAns || [];
+                        parsedOpts.forEach(val => {
+                            let checked = savedAns.includes(val) ? 'checked' : '';
+                            html += `
+                                <label class="flex items-center gap-3 p-4 border rounded-lg hover:bg-indigo-50 cursor-pointer transition">
+                                    <input type="checkbox" value="${val}" ${checked} class="w-5 h-5 text-indigo-600 rounded" onchange="app.siswa.saveTempAnsArray('${q.id}', this)">
+                                    <span class="text-gray-700">${val}</span>
+                                </label>
+                            `;
+                        });
+                    }
+                    else if (q.type === 'ISIAN' || q.type === 'ESSAY') {
+                        html += `
+                            <textarea rows="4" class="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-lg" placeholder="Ketik jawaban Anda disini..." oninput="app.siswa.saveTempAns('${q.id}', this.value)">${savedAns || ''}</textarea>
+                        `;
+                    }
+                    // Implementasi Matching dapat dikembangkan lebih lanjut, untuk simplifikasi kita gunakan select dropdown untuk sisi kanan
+                    else if (q.type === 'MATCHING') {
+                        savedAns = savedAns || {}; // { "Soal Kiri 1": "Jawaban Kanan Y" }
+                        html += `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">`;
+                        parsedOpts.kiri.forEach((kiriText, idx) => {
+                            let selectedVal = savedAns[kiriText] || '';
+                            let optsHtml = `<option value="">-- Pilih Pasangan --</option>`;
+                            parsedOpts.kanan.forEach(kananText => {
+                                optsHtml += `<option value="${kananText}" ${selectedVal === kananText ? 'selected' : ''}>${kananText}</option>`;
+                            });
+                            html += `
+                                <div class="p-3 border rounded bg-slate-50 flex flex-col gap-2">
+                                    <span class="font-bold text-gray-700">${kiriText}</span>
+                                    <select class="p-2 border rounded border-gray-300 outline-none w-full" onchange="app.siswa.saveTempAnsObj('${q.id}', '${kiriText}', this.value)">
+                                        ${optsHtml}
+                                    </select>
+                                </div>
+                            `;
+                        });
+                        html += `</div>`;
+                    }
+                    
+                    area.innerHTML = html;
+                },
+
+                saveTempAns(qId, val) {
+                    this.answers[qId] = val;
+                    this.updateNavGridState(qId);
+                },
+
+                saveTempAnsArray(qId, checkboxEl) {
+                    if(!this.answers[qId]) this.answers[qId] = [];
+                    if(checkboxEl.checked) {
+                        this.answers[qId].push(checkboxEl.value);
+                    } else {
+                        this.answers[qId] = this.answers[qId].filter(x => x !== checkboxEl.value);
+                    }
+                    if(this.answers[qId].length === 0) delete this.answers[qId]; // Kosong
+                    this.updateNavGridState(qId);
+                },
+
+                saveTempAnsObj(qId, key, val) {
+                    if(!this.answers[qId]) this.answers[qId] = {};
+                    this.answers[qId][key] = val;
+                    // Cek apakah semua terisi
+                    let isFull = true;
+                    let opts = JSON.parse(this.questions.find(x=>x.id==qId).options);
+                    opts.kiri.forEach(k => { if(!this.answers[qId][k]) isFull = false; });
+                    if(!isFull && Object.keys(this.answers[qId]).length === 0) delete this.answers[qId];
+                    this.updateNavGridState(qId);
+                },
+
+                updateNavGridState(qId) {
+                    let idx = this.questions.findIndex(q => q.id === qId);
+                    let btn = document.getElementById(`nav-btn-${idx}`);
+                    if(this.answers[qId] !== undefined) {
+                        btn.classList.replace('bg-gray-200', 'bg-green-500');
+                        btn.classList.replace('text-gray-700', 'text-white');
+                    } else {
+                        btn.classList.replace('bg-green-500', 'bg-gray-200');
+                        btn.classList.replace('text-white', 'text-gray-700');
+                    }
+                },
+
+                confirmSubmit() {
+                    let answeredCount = Object.keys(this.answers).length;
+                    let unans = this.questions.length - answeredCount;
+                    let msg = unans > 0 
+                        ? `Masih ada ${unans} soal yang belum dijawab!\n\nYakin ingin mengakhiri ujian sekarang?`
+                        : `Anda sudah menjawab semua soal.\nYakin ingin mengirim jawaban?`;
+                    
+                    if(confirm(msg)) this.processSubmit();
+                },
+
+                async processSubmit() {
+                    clearInterval(this.timer);
+                    app.setLoading(true);
+                    
+                    const payload = {
+                        student_username: app.user.username,
+                        student_name: app.user.name,
+                        answers: this.answers
+                    };
+
+                    const res = await app.api("submitExam", payload);
+                    app.setLoading(false);
+                    
+                    if(res.success) {
+                        alert(`Ujian Selesai!\nTerima kasih atas partisipasinya.\nSkor Akhir Anda: ${res.score || 'Menunggu Penilaian'}`);
+                        app.logout();
+                    } else {
+                        alert("Gagal mensubmit ujian. Silakan coba lagi. JANGAN REFRESH HALAMAN!");
+                    }
+                }
+            }
+        };
+
+        window.onload = () => {
+            app.guru.renderQuestionForm(); // Init form setup
+            app.initSession();
+        };
+    </script>
+</body>
+</html>
